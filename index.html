@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoveScan демо-прототип</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: shipped product, calm and practical, like a real Ukrainian SaaS for moving companies.
+   IDEA: a moving box. Kraft cardboard desk, orange packing-tape brand, cyan scan frames.
+   PICTURE: the working phone (client) next to the company cabinet, both live.
+   COLOUR and TYPE: kraft #E9DCC8 ground, graphite ink, tape orange #F2601F, scan cyan #10B4C8; Onest.
+   LAYOUT: phone left, cabinet right on desktop; tabs on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#E9DCC8,#17181B);--desk2:light-dark(#DCCAB0,#212328);
+--ink:light-dark(#1E2126,#ECEDEF);--mute:light-dark(#6A6F78,#9EA3AC);
+--card:light-dark(#FFFFFF,#24272D);--line:light-dark(#E6E1D8,#363A42);--soft:light-dark(#F6F2EC,#1C1E22);
+--or:#F2601F;--or2:light-dark(#FFE7DA,#3A2418);--cy:#10B4C8;--ok:#1E9E5A;--ok2:light-dark(#DDF4E7,#173226);--wa:#D98A00;--wa2:light-dark(#FFF1D2,#33290F)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+.top{display:flex;align-items:center;gap:14px;padding:14px max(3vw,16px);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.01em}
+.top p{margin:0;color:var(--mute);font-size:14px;flex:1 1 300px}
+.reset{border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:transparent;border-radius:999px;padding:9px 16px;font-size:14px;min-height:40px}
+.stage{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,3vw,40px);padding:6px max(3vw,16px) 28px;align-items:start;max-width:1480px;margin:0 auto}
+.tabs{display:none}
+/* phone */
+.phone{width:390px;height:min(812px,calc(100vh - 84px));min-height:660px;border-radius:54px;background:#0E0F12;padding:12px;box-shadow:0 30px 60px -20px rgba(60,40,10,.45),inset 0 0 0 2px #2b2d33;position:sticky;top:12px}
+.scr{position:relative;width:100%;height:100%;border-radius:43px;overflow:hidden;background:#fff;color:#1E2126;color-scheme:light}
+.sb{height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 32px;font-size:15px;font-weight:600;position:absolute;inset:0 0 auto;z-index:5;color:inherit}
+.sb .isl{position:absolute;left:50%;top:10px;width:112px;height:30px;margin-left:-56px;background:#000;border-radius:20px}
+.view{position:absolute;inset:0;overflow-y:auto;padding:58px 20px 24px;display:flex;flex-direction:column}
+.view h2{font-size:25px;line-height:1.12;margin:6px 0 8px;letter-spacing:-.01em}
+.view .sub{color:#6A6F78;margin:0 0 14px;font-size:15px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:var(--or);color:#fff;font-weight:700;font-size:17px;margin-top:10px}
+.btn[disabled]{background:#E3DED7;color:#8E9198;cursor:not-allowed}
+.btn.ghost{background:#F3EFE9;color:#1E2126}
+.btn.dark{background:#1E2126}
+.co{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:#F6F2EC;margin:4px 0 14px}
+.co b{display:block;font-size:16px}.co span{font-size:13px;color:#6A6F78}
+.mark{width:44px;height:44px;border-radius:12px;background:#1E2126;display:grid;place-items:center;flex:none}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1.5px solid #E6E1D8;border-radius:16px;font-size:14px;line-height:1.4;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--or);margin:0;flex:none}
+.warn{font-size:13px;color:#B5430F;margin:8px 2px 0;min-height:18px}
+.steps{display:flex;gap:6px;margin:0 0 10px}.steps i{height:4px;flex:1;border-radius:4px;background:#ECE7DF}.steps i.on{background:var(--or)}
+fieldset{border:0;padding:0;margin:0 0 14px}
+legend{font-weight:700;font-size:15px;margin-bottom:8px;padding:0}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label.l{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#6A6F78}
+.l input,.l select{height:44px;border:1.5px solid #E6E1D8;border-radius:12px;padding:0 12px;font-size:16px;background:#fff;color:#1E2126;width:100%}
+.l.w{grid-column:1/-1}
+.room{display:flex;align-items:center;gap:12px;padding:12px;border:1.5px solid #E6E1D8;border-radius:16px;margin-bottom:8px;background:#fff;width:100%;text-align:left;min-height:64px}
+.room .ic{width:40px;height:40px;border-radius:12px;background:#F3EFE9;display:grid;place-items:center;flex:none}
+.room b{display:block;font-size:16px}.room span{font-size:13px;color:#6A6F78}
+.room.done{border-color:#BFE6CF;background:#F3FBF6}.room.done .ic{background:var(--ok);color:#fff}
+.room .go{margin-left:auto;color:var(--or);font-weight:700;font-size:14px;white-space:nowrap}
+.room.done .go{color:var(--ok)}
+.cnt{font-size:13px;color:#6A6F78;margin:2px 0 10px}
+.real{border:1.5px dashed var(--cy);background:#EEFAFC}
+.real .ic{background:var(--cy);color:#fff}
+/* camera */
+.cam{position:absolute;inset:0;background:#000;color:#fff;z-index:4}
+.cam .vp{position:absolute;inset:0;overflow:hidden}
+.cam svg.room-svg{position:absolute;top:0;left:0;height:100%;width:auto;will-change:transform}
+.cam .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55));}
+.cam .hud{position:absolute;left:0;right:0;top:52px;display:flex;justify-content:space-between;align-items:center;padding:0 18px;font-size:14px;font-weight:600}
+.rec{display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.45);padding:6px 11px;border-radius:999px}
+.rec i{width:9px;height:9px;border-radius:50%;background:#FF3B30;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.25}}
+.hint{position:absolute;left:18px;right:18px;top:104px;text-align:center;background:rgba(14,15,18,.72);border-radius:14px;padding:10px 12px;font-size:15px;transition:opacity .3s}
+.found{position:absolute;left:12px;right:12px;bottom:118px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.found span{background:rgba(16,180,200,.92);color:#032127;font-size:12.5px;font-weight:700;padding:5px 9px;border-radius:999px;animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.cam .bar{position:absolute;left:18px;right:18px;bottom:96px;height:5px;border-radius:5px;background:rgba(255,255,255,.25);overflow:hidden}
+.cam .bar i{display:block;height:100%;width:0;background:var(--cy)}
+.cam .ctl{position:absolute;left:0;right:0;bottom:22px;display:flex;justify-content:center}
+.shut{width:66px;height:66px;border-radius:50%;border:4px solid #fff;background:#FF3B30;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px}
+.shut.ok{background:var(--ok)}
+/* photo detection */
+.ph{position:relative;border-radius:16px;overflow:hidden;background:#111;margin:4px 0 10px}
+.ph canvas{display:block;width:100%;height:auto}
+.prog{font-size:14px;color:#6A6F78;margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.chip{border:1.5px solid #E6E1D8;background:#fff;border-radius:999px;padding:8px 12px;font-size:14px;min-height:40px}
+.chip.on{border-color:var(--cy);background:#EEFAFC}
+.det{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid #EFEAE3;font-size:15px}
+.det span{color:#6A6F78;white-space:nowrap}
+/* processing */
+.pl{list-style:none;padding:0;margin:14px 0}
+.pl li{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #EFEAE3;color:#9A9EA6}
+.pl li.on{color:#1E2126}.pl li.done{color:#1E2126}
+.dot{width:26px;height:26px;border-radius:50%;border:2px solid #DDD7CE;display:grid;place-items:center;flex:none}
+li.on .dot{border-color:var(--or);border-top-color:transparent;animation:sp .8s linear infinite}
+li.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* estimate */
+.price{background:#1E2126;color:#fff;border-radius:22px;padding:18px 18px 16px;margin:6px 0 12px}
+.price small{color:#B9BDC5;font-size:13px}
+.price .big{font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:2px 0 4px;white-space:nowrap}
+.price .fix{display:inline-flex;gap:6px;align-items:center;background:rgba(242,96,31,.18);color:#FFB08A;font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:999px}
+.diff{font-size:14px;color:#7EE2A8;font-weight:700;margin-left:6px}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+.kp div{background:rgba(255,255,255,.08);border-radius:12px;padding:8px 6px;text-align:center}
+.kp b{display:block;font-size:18px}.kp span{font-size:11.5px;color:#B9BDC5}
+.calc{font-size:13.5px;margin:0 0 12px;border:1.5px solid #EFEAE3;border-radius:16px;padding:6px 12px}
+.calc div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed #E6E1D8}
+.calc div:last-child{border:0;font-weight:700}
+.calc span:last-child{white-space:nowrap}
+.it{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #EFEAE3}
+.it .th{width:48px;height:40px;border-radius:9px;background:#F3EFE9;flex:none;overflow:hidden}
+.it .th svg{width:100%;height:100%}
+.it b{font-size:15px;font-weight:600;display:block}.it span{font-size:12.5px;color:#6A6F78}
+.it.x b{text-decoration:line-through;color:#9A9EA6}.it.x .th{opacity:.4}
+.tg{margin-left:auto;border:1.5px solid #E6E1D8;background:#fff;border-radius:10px;padding:6px 9px;font-size:12.5px;font-weight:600;white-space:nowrap;min-height:36px}
+.it.x .tg{background:#FFE7DA;border-color:#F8C3A8;color:#B5430F}
+.rh{font-size:13px;font-weight:700;color:#6A6F78;margin:14px 0 2px}
+.done-ic{width:84px;height:84px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:40px auto 14px;color:#fff}
+.center{text-align:center}
+.sumbox{background:#F6F2EC;border-radius:16px;padding:12px 14px;font-size:14px;margin:14px 0}
+.sumbox div{display:flex;justify-content:space-between;padding:3px 0}
+/* lock + sms */
+.lock{background:linear-gradient(160deg,#3B3F4A,#1C1E23 60%,#40311F);color:#fff;align-items:center}
+.lock .t{font-size:78px;font-weight:300;margin-top:40px;line-height:1}
+.lock .d{font-size:17px;opacity:.85;margin-bottom:auto}
+.notif{width:100%;background:rgba(245,245,247,.86);color:#111;border-radius:20px;padding:12px 14px;text-align:left;border:0;margin-bottom:auto;animation:drop .45s ease}
+@keyframes drop{from{transform:translateY(-30px);opacity:0}}
+.notif small{color:#666;display:flex;justify-content:space-between}
+.wait{font-size:14px;opacity:.75;text-align:center;margin-bottom:30px}
+.msgs{background:#fff}
+.mh{text-align:center;font-size:13px;color:#888;margin:8px 0 14px}
+.bub{background:#E9E9EB;border-radius:20px;padding:10px 14px;max-width:85%;font-size:16px;line-height:1.35}
+.bub a{color:#0A66E8;text-decoration:underline;cursor:pointer;word-break:break-all}
+/* cabinet */
+.cab{background:var(--card);border-radius:24px;box-shadow:0 20px 50px -24px rgba(60,40,10,.35);overflow:hidden;min-height:min(812px,calc(100vh - 84px))}
+.ch{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ch b{font-size:17px}.ch span{color:var(--mute);font-size:14px}
+.ch .who{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px}
+.av{width:32px;height:32px;border-radius:50%;background:var(--or2);color:var(--or);display:grid;place-items:center;font-weight:800;font-size:13px}
+.cg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0}
+.cg>section{padding:18px 20px;border-right:1px solid var(--line)}
+.cg>section:last-child{border:0;background:var(--soft)}
+.cab h3{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.new{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end;margin-bottom:18px}
+.new label{display:flex;flex-direction:column;font-size:12.5px;color:var(--mute);gap:4px}
+.new input{height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);font-size:16px}
+.new button{height:44px;border:0;border-radius:12px;background:var(--or);color:#fff;font-weight:700;padding:0 14px;white-space:nowrap}
+.new button[disabled]{opacity:.45;cursor:default}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mute);font-weight:500;font-size:12.5px;padding:6px 6px;border-bottom:1px solid var(--line)}
+td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.live{background:var(--or2)}
+tr.live td:first-child{box-shadow:inset 3px 0 0 var(--or)}
+.st{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;background:var(--soft);color:var(--mute)}
+.st.go{background:var(--wa2);color:var(--wa)}.st.ok{background:var(--ok2);color:var(--ok)}.st.rd{background:#E2F6F9;color:#0B7F8E}.st.pl{background:var(--or2);color:var(--or)}
+.tl{list-style:none;margin:0 0 14px;padding:0}
+.tl li{display:flex;gap:10px;padding:5px 0;font-size:14px;color:var(--mute);align-items:center}
+.tl li i{width:12px;height:12px;border-radius:50%;border:2px solid var(--line);flex:none}
+.tl li.d{color:var(--ink)}.tl li.d i{background:var(--ok);border-color:var(--ok)}
+.tl li.c{color:var(--ink);font-weight:600}.tl li.c i{border-color:var(--or);background:var(--or2)}
+.tl time{margin-left:auto;font-variant-numeric:tabular-nums;font-size:13px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.kv b{display:block;font-size:20px}.kv span{font-size:12px;color:var(--mute)}
+.pr{font-size:28px;font-weight:800;margin:4px 0 2px;white-space:nowrap}
+.flag{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px dashed var(--line);font-size:14px}
+.flag:first-of-type{border:0}
+.flag em{font-style:normal;color:var(--wa);font-size:12.5px;white-space:nowrap}
+.flag button{margin-left:auto;border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:6px 10px;font-size:13px;min-height:36px;white-space:nowrap}
+.flag.okd em{color:var(--ok)}
+.as{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.as select{height:42px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:0 10px;font-size:15px}
+.as button{grid-column:1/-1;height:44px;border:0;border-radius:12px;background:var(--ink);color:var(--card);font-weight:700}
+.empty{color:var(--mute);font-size:14px;padding:18px;border:1.5px dashed var(--line);border-radius:16px;text-align:center}
+.tar div{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.tar div:last-child{border:0}.tar span:last-child{white-space:nowrap;font-weight:600}
+.dlg{position:fixed;inset:0;background:rgba(20,16,10,.45);display:grid;place-items:center;z-index:50;padding:16px}.dlg[hidden]{display:none}.dlgc{background:var(--card);border-radius:20px;padding:20px;max-width:460px;width:100%}
+.flash{animation:fl 1.2s ease}
+@keyframes fl{0%{background:#FFD3BD}100%{background:transparent}}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+@media(max-width:1180px){.cg{grid-template-columns:1fr}.cg>section{border-right:0;border-bottom:1px solid var(--line)}}
+@media(max-width:860px){
+ .stage{grid-template-columns:1fr;padding-top:0}
+ .tabs{display:flex;gap:6px;padding:0 max(3vw,16px) 12px}
+ .tabs button{flex:1;min-height:44px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--ink) 20%,transparent);background:transparent;font-weight:700}
+ .tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ body:not(.show-cab) .cab{display:none}
+ body.show-cab .phone{display:none}
+ .phone{width:100%;max-width:420px;height:min(812px,calc(100dvh - 120px));min-height:640px;margin:0 auto;position:relative;top:0;padding:8px;border-radius:44px}
+ .new{grid-template-columns:1fr}
+}
+@media(max-width:430px){.phone{padding:0;border-radius:0;box-shadow:none;max-width:none;height:calc(100dvh - 118px)}.scr{border-radius:22px}.sb .isl{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="logo"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="9" width="24" height="19" rx="2.5" fill="#C9A06B"/><path d="M5 13h24" stroke="#A9814F" stroke-width="2"/><rect x="14" y="9" width="6" height="19" fill="#F2601F"/><path d="M2 8V3h5M27 3h5v5M32 26v5h-5M7 31H2v-5" stroke="#10B4C8" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>MoveScan</div>
+ <p>Демо-прототип: фіксований кошторис переїзду за відео квартири. Зліва телефон клієнта, справа кабінет компанії переїздів.</p>
+ <button class="reset" id="aiBtn">Розумне розпізнавання</button>
+ <button class="reset" id="reset">Почати демо заново</button>
+</header>
+<div class="tabs" role="tablist"><button id="tb1" class="on">Телефон клієнта</button><button id="tb2">Кабінет компанії</button></div>
+<main class="stage">
+ <div class="phone"><div class="scr" id="scr"><div class="sb"><span id="clk">9:41</span><div class="isl"></div><span><svg width="44" height="12" viewBox="0 0 44 12" aria-hidden="true"><rect x="0" y="7" width="3" height="5" rx="1" fill="currentColor"/><rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor"/><rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/><rect x="23" y=".5" width="19" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="25" y="2.5" width="13" height="7" rx="1.5" fill="currentColor"/></svg></span></div><div id="app"></div></div></div>
+ <section class="cab" id="cab" aria-label="Кабінет компанії"></section>
+</main>
+<input type="file" id="file" accept="image/*" hidden>
+<div class="dlg" id="dlg" hidden><div class="dlgc" role="dialog" aria-label="Розумне розпізнавання">
+ <h3 style="margin:0 0 6px;font-size:19px">Розумне розпізнавання (Gemini)</h3>
+ <p style="margin:0 0 10px;font-size:14px;color:var(--mute)">Без ключа фото розпізнає вбудована модель прямо в браузері: вона знаходить диван, ліжко, стільці, стіл, телевізор, холодильник. З ключем Gemini фото надсилається в Google, і система знаходить усі речі, включно з шафами й коробками, та оцінює їхній обʼєм. Ключ зберігається лише в цьому браузері.</p>
+ <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)">Ключ Gemini API<input id="gk" type="password" autocomplete="off" placeholder="Вставте ключ з Google AI Studio" style="height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:var(--card)"></label>
+ <div id="gs" style="font-size:13px;margin:8px 0 0;min-height:18px"></div>
+ <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="reset" id="gsave" style="background:var(--or);color:#fff;border:0">Зберегти</button><button class="reset" id="gdel">Видалити ключ</button><button class="reset" id="gclose">Закрити</button></div>
+</div></div>
+<script src="detect.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>Math.round(n).toLocaleString('uk-UA').replace(/ /g,' ')+' грн';
+const num=(n,d=1)=>n.toLocaleString('uk-UA',{minimumFractionDigits:d,maximumFractionDigits:d});
+const hh=h=>h.toLocaleString('uk-UA',{maximumFractionDigits:2});
+const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const ICON={check:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+cam:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13.5" r="3.5"/></svg>',
+scan:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 12h10"/></svg>'};
+
+/* Тарифи демо-компанії: саме за ними рахується кошторис */
+const TAR={truckRate:800,truckCap:20,loaderRate:350,noLift:100,minH:2,travel:1};
+const COMPANY='Добрий Переїзд';
+
+/* Предмети по кімнатах: обʼєм (м³), вага (кг), впевненість розпізнавання, положення на "відео" */
+const ROOMS=[
+ {id:'lv',name:'Вітальня',wall:'#E8E1D6',floor:'#C9B08E',items:[
+  {n:'Стелаж з книгами',v:1.0,kg:60,c:.93,d:'shelf',x:70,w:150,h:300},
+  {n:'Диван тримісний',v:2.2,kg:85,c:.97,d:'sofa',x:270,w:330,h:170},
+  {n:'Журнальний столик',v:0.3,kg:15,c:.88,d:'ctable',x:330,w:170,h:60,front:1},
+  {n:'Торшер',v:0.2,kg:5,c:.64,d:'lamp',x:625,w:60,h:290},
+  {n:'Тумба під телевізор',v:0.5,kg:30,c:.91,d:'tvstand',x:720,w:230,h:90},
+  {n:'Телевізор 55"',v:0.3,kg:18,c:.95,d:'tv',x:745,w:180,h:110,lift:100},
+  {n:'Крісло',v:0.8,kg:25,c:.92,d:'chair',x:990,w:150,h:150}]},
+ {id:'bd',name:'Спальня',wall:'#DCE3E6',floor:'#B99D7A',items:[
+  {n:'Шафа тридверна',v:2.4,kg:110,c:.9,d:'ward',x:60,w:240,h:330},
+  {n:'Тумба приліжкова',v:0.2,kg:12,c:.86,d:'night',x:330,w:70,h:80},
+  {n:'Ліжко двоспальне',v:2.0,kg:70,c:.96,d:'bed',x:410,w:330,h:150},
+  {n:'Тумба приліжкова',v:0.2,kg:12,c:.85,d:'night',x:750,w:70,h:80},
+  {n:'Письмовий стіл',v:0.7,kg:30,c:.89,d:'desk',x:860,w:200,h:130},
+  {n:'Дзеркало',v:0.1,kg:8,c:.71,d:'mirror',x:1090,w:70,h:200}]},
+ {id:'kt',name:'Кухня',wall:'#E9E4D3',floor:'#A88C6A',items:[
+  {n:'Холодильник',v:1.1,kg:70,c:.96,d:'fridge',x:60,w:130,h:300},
+  {n:'Пральна машина',v:0.5,kg:65,c:.94,d:'washer',x:220,w:120,h:130},
+  {n:'Обідній стіл',v:0.6,kg:25,c:.9,d:'table',x:420,w:240,h:110},
+  {n:'Стільці (4 шт.)',v:0.8,kg:16,c:.87,d:'chairs',x:380,w:320,h:150,front:1},
+  {n:'Мікрохвильова піч',v:0.1,kg:12,c:.92,d:'micro',x:500,w:80,h:50,lift:110},
+  {n:'Коробки з посудом (5 шт.)',v:0.5,kg:50,c:.58,d:'boxes',x:770,w:230,h:150}]}
+];
+let S;
+function fresh(){
+ S={step:'lock',consent:false,
+  form:{from:'вул. Лаврська, 12, кв. 41',fromFl:7,fromLift:'pass',fromDist:15,to:'вул. Миру, 5, кв. 8',toFl:3,toLift:'none',toDist:30,date:''},
+  rooms:ROOMS.map(r=>({...r,done:false,items:r.items.map((it,i)=>({...it,id:r.id+i,out:false,ok:it.c>=.7}))})),
+  req:null,est:null,prev:null,brig:'Бригада 2 (Сергій)',day:'',planned:false,sent:false};
+ const d=new Date();d.setDate(d.getDate()+5);S.form.date=d.toISOString().slice(0,10);
+ S.day=d.toLocaleDateString('uk-UA',{day:'numeric',month:'long'});
+}
+fresh();
+
+/* ---------- Розрахунок кошторису ---------- */
+function liftF(fl,l){const k={none:.08,pass:.03,cargo:.01}[l];return 1+k*Math.max(0,fl-1)}
+function calc(){
+ const f=S.form,items=S.rooms.filter(r=>r.done).flatMap(r=>r.items).filter(i=>!i.out);
+ const V=items.reduce((s,i)=>s+i.v,0),KG=items.reduce((s,i)=>s+i.kg,0);
+ const heavy=items.some(i=>i.kg>=90);
+ const fF=liftF(+f.fromFl,f.fromLift),fT=liftF(+f.toFl,f.toLift);
+ const dF=1+Math.max(0,f.fromDist-20)/200,dT=1+Math.max(0,f.toDist-20)/200;
+ const manMin=V*9*fF*dF+V*9*fT*dT;
+ let L=V<=8?2:V<=18?3:4; if(heavy&&((f.fromLift==='none'&&f.fromFl>1)||(f.toLift==='none'&&f.toFl>1)))L=Math.min(5,L+1);
+ const H=Math.max(TAR.minH,Math.ceil((manMin/L/60+TAR.travel)*4)/4);
+ const T=V>0?Math.ceil(V*1.15/TAR.truckCap):0;
+ const fl=(f.fromLift==='none'?Math.max(0,f.fromFl-1):0)+(f.toLift==='none'?Math.max(0,f.toFl-1):0);
+ const pT=T*H*TAR.truckRate,pL=L*H*TAR.loaderRate,pF=fl*TAR.noLift;
+ const total=Math.round((pT+pL+pF)/50)*50;
+ return {V,KG,L,H,T,fl,pT,pL,pF,total,n:items.length};
+}
+
+/* ---------- Малюнки меблів (SVG) ---------- */
+function draw(it,b){
+ const {x,w,h}=it,y=b-h,R=(a,bb,c,d,f,r=4)=>`<rect x="${a}" y="${bb}" width="${c}" height="${d}" rx="${r}" fill="${f}"/>`;
+ switch(it.d){
+ case 'sofa':return R(x,y,w,h*.55,'#5B7FA6',14)+R(x+12,y+h*.42,w-24,h*.33,'#6E92BA',10)+R(x-6,y+h*.3,40,h*.55,'#4D6F94',12)+R(x+w-34,y+h*.3,40,h*.55,'#4D6F94',12)+R(x+20,b-14,10,14,'#3A2E22',2)+R(x+w-30,b-14,10,14,'#3A2E22',2);
+ case 'ctable':return R(x,y,w,16,'#8A6340',4)+R(x+12,y+16,10,h-16,'#6E4E31',2)+R(x+w-22,y+16,10,h-16,'#6E4E31',2);
+ case 'shelf':{let s=R(x,y,w,h,'#9C7650',4);for(let i=0;i<4;i++){const yy=y+12+i*(h-20)/4;s+=R(x+8,yy+(h-20)/4-8,w-16,6,'#7E5C3C',1);for(let j=0;j<7;j++)s+=R(x+12+j*19,yy+12+(j%3)*4,14,(h-20)/4-24-(j%3)*4,['#C7553A','#3E6E8E','#E2B04A','#5E8C61','#8E5A8A'][(i+j)%5],1)}return s}
+ case 'lamp':return R(x+28,y+40,5,h-50,'#333',2)+`<path d="M${x+5} ${y+45} L${x+15} ${y} L${x+w-15} ${y} L${x+w-5} ${y+45}Z" fill="#F4E3B5"/>`+R(x+12,b-10,36,10,'#333',5);
+ case 'tvstand':return R(x,y,w,h,'#6B5340',6)+R(x+10,y+14,w/2-15,h-28,'#7D624C',4)+R(x+w/2+5,y+14,w/2-15,h-28,'#7D624C',4);
+ case 'tv':{const yy=b-(it.lift||0)-h;return R(x,yy,w,h-12,'#15171B',6)+R(x+6,yy+6,w-12,h-24,'#28415C',3)+R(x+w/2-20,yy+h-12,40,12,'#222',2)}
+ case 'chair':return R(x+10,y,w-20,h*.6,'#B5573C',16)+R(x,y+h*.45,w,h*.38,'#C9694B',12)+R(x+14,b-14,10,14,'#3A2E22',2)+R(x+w-24,b-14,10,14,'#3A2E22',2);
+ case 'ward':return R(x,y,w,h,'#D9C5A5',6)+[0,1,2].map(i=>R(x+8+i*(w-16)/3,y+8,(w-16)/3-6,h-16,'#E6D6BB',4)+R(x+i*(w-16)/3+(w-16)/3-10,y+h/2-14,4,28,'#8A7255',2)).join('');
+ case 'night':return R(x,y,w,h,'#B08A63',5)+R(x+8,y+12,w-16,h/2-14,'#C29E78',3);
+ case 'bed':return R(x,y,22,h,'#7A5A3E',6)+R(x+20,y+h*.45,w-20,h*.4,'#F1EEE8',10)+R(x+30,y+h*.3,80,h*.25,'#FFFFFF',10)+R(x+120,y+h*.42,w-120,h*.43,'#7FA1B8',10)+R(x+20,b-16,w-20,16,'#7A5A3E',4);
+ case 'desk':return R(x,y,w,14,'#5D4B3C',3)+R(x+6,y+14,10,h-14,'#4B3B2E',2)+R(x+w-16,y+14,60,h-14,'#6C5847',4)+R(x+30,y-50,70,46,'#1C1E22',4);
+ case 'mirror':return R(x,y,w,h,'#B49B72',30)+R(x+7,y+7,w-14,h-14,'#CFE2EA',26);
+ case 'fridge':return R(x,y,w,h,'#E9ECEF',10)+`<path d="M${x} ${y+h*.36}H${x+w}" stroke="#C9CFD5" stroke-width="3"/>`+R(x+w-18,y+20,6,40,'#AEB6BF',3)+R(x+w-18,y+h*.42,6,60,'#AEB6BF',3);
+ case 'washer':return R(x,y,w,h,'#F2F4F6',10)+`<circle cx="${x+w/2}" cy="${y+h*.58}" r="${w*.3}" fill="#BFD0DB" stroke="#9AAAB6" stroke-width="5"/>`+R(x+10,y+8,w-20,12,'#DDE2E6',3);
+ case 'table':return R(x,y,w,16,'#B98B5E',4)+R(x+14,y+16,12,h-16,'#9A7049',2)+R(x+w-26,y+16,12,h-16,'#9A7049',2);
+ case 'chairs':return [0,1,2,3].map(i=>{const cx=x+i*(w/4)+10;return R(cx,b-h,14,h,'#7B5B3E',3)+R(cx,b-h*.45,w/4-24,12,'#9A7049',3)+R(cx+w/4-34,b-h*.45,10,h*.45,'#7B5B3E',2)}).join('');
+ case 'micro':{const yy=b-(it.lift||0)-h;return R(x,yy,w,h,'#2B2E34',6)+R(x+8,yy+8,w*.6,h-16,'#5A6E7A',3)}
+ case 'boxes':{let s='';[[0,0,110,70],[115,0,110,70],[50,70,120,80],[0,80,40,40]].forEach(()=>0);
+  const bx=[[x,b-70,110,70],[x+118,b-70,108,70],[x+48,b-145,118,75],[x+10,b-178,70,33],[x+130,b-110,70,40]];
+  bx.forEach(([a,bb,c,d])=>{s+=R(a,bb,c,d,'#C9A06B',3)+R(a+c/2-9,bb,18,d,'#E8C998',0)+R(a,bb,c,6,'#B08A55',2)});return s}
+ }
+ return '';
+}
+function roomSVG(r,withBoxes){
+ const W=1200,H=600,b=520;
+ let s=`<svg class="room-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="${r.wall}"/>`+
+ `<rect y="430" width="${W}" height="170" fill="${r.floor}"/><rect y="425" width="${W}" height="10" fill="#fff" opacity=".7"/>`+
+ `<rect x="${r.id==='kt'?560:r.id==='bd'?480:420}" y="70" width="230" height="200" rx="6" fill="#BFDDEB" stroke="#fff" stroke-width="10"/><path d="M${r.id==='kt'?675:r.id==='bd'?595:535} 70v200" stroke="#fff" stroke-width="6"/>`;
+ const back=r.items.filter(i=>!i.front),front=r.items.filter(i=>i.front);
+ back.concat(front).forEach(it=>{s+=draw(it,it.front?560:b)});
+ if(withBoxes)r.items.forEach((it,i)=>{const bb=it.front?560:b,yy=bb-(it.lift||0)-it.h-(it.d==='desk'?50:0),hh=it.h+(it.d==='desk'?50:0);
+  s+=`<g class="bx" data-i="${i}" style="opacity:0;transition:opacity .3s"><rect x="${it.x-6}" y="${yy-6}" width="${it.w+12}" height="${hh+12}" rx="8" fill="none" stroke="${it.c<.7?'#FFB020':'#10B4C8'}" stroke-width="4"/>`+
+  `<rect x="${it.x-6}" y="${yy-40}" width="${Math.max(it.w+12,it.n.length*11.5+70)}" height="30" rx="8" fill="${it.c<.7?'#FFB020':'#10B4C8'}"/><text x="${it.x+4}" y="${yy-19}" font-size="17" font-weight="700" fill="#06252B" font-family="Onest,sans-serif">${esc(it.n)} · ${num(it.v)} м³</text></g>`});
+ return s+'</svg>';
+}
+function thumb(it){
+ const pad=14,vb=`${it.x-pad} ${(it.front?560:520)-(it.lift||0)-it.h-pad-(it.d==='desk'?50:0)} ${it.w+pad*2} ${it.h+pad*2+(it.d==='desk'?50:0)}`;
+ if(it.photo)return `<div class="th" style="background:#E2F6F9;display:grid;place-items:center;color:#0B7F8E">${ICON.scan}</div>`;
+ return `<div class="th"><svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet">${draw(it,it.front?560:520)}</svg></div>`;
+}
+
+/* ---------- Екрани телефону ---------- */
+const app=$('#app'),scr=$('#scr');
+const stepsBar=n=>`<div class="steps">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;
+const coCard=`<div class="co"><div class="mark"><svg width="26" height="26" viewBox="0 0 34 34"><rect x="5" y="9" width="24" height="19" rx="2.5" fill="#C9A06B"/><rect x="14" y="9" width="6" height="19" fill="#F2601F"/></svg></div><div><b>${COMPANY}</b><span>Квартирні переїзди по Києву</span></div></div>`;
+function render(){
+ const st=S.step;scr.style.background=st==='lock'?'#1C1E23':'#fff';scr.style.color=st==='lock'?'#fff':'#1E2126';
+ if(st==='lock'){const d=new Date();app.innerHTML=`<div class="view lock"><div class="t">${now()}</div><div class="d">${d.toLocaleDateString('uk-UA',{weekday:'long',day:'numeric',month:'long'})}</div>${S.sent?`<button class="notif" id="nt"><small><b>Повідомлення</b><span>зараз</span></small><b>${COMPANY}</b><br>Олено, зніміть квартиру на телефон за посиланням, і за 5 хвилин отримаєте фіксовану ціну переїзду.</button>`:`<div class="wait">Клієнтка Олена чекає SMS від компанії.<br>Створіть заявку в кабінеті справа.<br><br><button class="btn ghost" id="demoSms" style="max-width:260px;margin:12px auto 0">Або отримати SMS одразу</button></div>`}</div>`;
+  $('#nt')?.addEventListener('click',()=>go('sms'));$('#demoSms')?.addEventListener('click',()=>{createReq('Олена Коваль','+380 67 123 45 67')});return}
+ if(st==='sms'){app.innerHTML=`<div class="view msgs"><div class="mh"><b style="color:#111;font-size:15px">${COMPANY}</b><br>Повідомлення · сьогодні ${S.req.t1}</div><div class="bub">Олено, вітаємо! Зніміть квартиру на телефон за посиланням, і за 5 хвилин отримаєте фіксовану ціну переїзду: <a id="lnk">movescan.ua/k/${S.req.code}</a></div></div>`;$('#lnk').addEventListener('click',()=>go('welcome'));return}
+ if(st==='welcome'){app.innerHTML=`<div class="view">${stepsBar(1)}${coCard}<h2>Оцінка переїзду за відео</h2><p class="sub">Пройдіться квартирою з камерою телефону. Система сама розпізнає речі, порахує машини, вантажників і ціну. Без виїзду оцінювача і без реєстрації.</p>
+  <label class="chk"><input type="checkbox" id="cs" ${S.consent?'checked':''}><span>Я даю згоду на обробку персональних даних і відео. Відео автоматично видаляється через 30 днів після переїзду.</span></label><div class="warn" id="cw"></div>
+  <div style="margin-top:auto"><button class="btn" id="nx">Почати</button></div></div>`;
+  $('#cs').addEventListener('change',e=>{S.consent=e.target.checked;$('#cw').textContent=''});
+  $('#nx').addEventListener('click',()=>{if(!S.consent){$('#cw').textContent='Без згоди зйомка недоступна. Поставте позначку вище.';return}setStatus('film');go('form')});return}
+ if(st==='form'){const f=S.form,lift=v=>['none','pass','cargo'].map(k=>`<option value="${k}" ${v===k?'selected':''}>${{none:'Немає',pass:'Пасажирський',cargo:'Вантажний'}[k]}</option>`).join('');
+  app.innerHTML=`<div class="view">${stepsBar(2)}<h2>Умови переїзду</h2><p class="sub">Від поверху, ліфта і відстані до машини залежить, скільки потрібно вантажників і часу.</p>
+  <fieldset><legend>Звідки</legend><div class="f"><label class="l w">Адреса<input id="from" value="${esc(f.from)}"></label><label class="l">Поверх<input id="fromFl" type="number" min="1" max="30" value="${f.fromFl}"></label><label class="l">Ліфт<select id="fromLift">${lift(f.fromLift)}</select></label><label class="l w">Від підʼїзду до машини, м<input id="fromDist" type="number" min="0" max="300" value="${f.fromDist}"></label></div></fieldset>
+  <fieldset><legend>Куди</legend><div class="f"><label class="l w">Адреса<input id="to" value="${esc(f.to)}"></label><label class="l">Поверх<input id="toFl" type="number" min="1" max="30" value="${f.toFl}"></label><label class="l">Ліфт<select id="toLift">${lift(f.toLift)}</select></label><label class="l w">Від підʼїзду до машини, м<input id="toDist" type="number" min="0" max="300" value="${f.toDist}"></label></div></fieldset>
+  <label class="l w" style="margin-bottom:6px">Бажана дата<input id="date" type="date" value="${f.date}"></label>
+  <button class="btn" id="nx">Далі: зйомка кімнат</button></div>`;
+  ['from','fromFl','fromLift','fromDist','to','toFl','toLift','toDist','date'].forEach(k=>$('#'+k).addEventListener('change',e=>{const v=e.target.value;S.form[k]=/Fl|Dist/.test(k)?Math.max(0,+v||0):v;if(k==='date')S.day=new Date(v+'T12:00').toLocaleDateString('uk-UA',{day:'numeric',month:'long'})}));
+  $('#nx').addEventListener('click',()=>go('rooms'));return}
+ if(st==='rooms'){const n=S.rooms.filter(r=>r.done).length;
+  app.innerHTML=`<div class="view">${stepsBar(3)}<h2>Зніміть кожну кімнату</h2><p class="sub">Повільно проведіть камерою вздовж стін. Відкрийте шафи, якщо речі з них теж їдуть.</p>
+  <div class="cnt">Знято кімнат: <b>${n} з ${S.rooms.length}</b></div>
+  ${S.rooms.map((r,i)=>`<button class="room ${r.done?'done':''} ${r.photo?'real':''}" data-i="${i}"><span class="ic">${r.done?ICON.check:r.photo?ICON.scan:ICON.cam}</span><span><b>${esc(r.name)}</b><span>${r.done?r.items.length+' предметів розпізнано':'Ще не знято'}</span></span><span class="go">${r.done?'Перезняти':'Зняти'}</span></button>`).join('')}
+  <button class="room real" id="ph"><span class="ic">${ICON.scan}</span><span><b>Своя кімната з фото</b><span>Справжнє розпізнавання меблів камерою</span></span><span class="go" style="color:#0B7F8E">Фото</span></button>
+  <div style="margin-top:auto"><button class="btn" id="nx" ${n?'':'disabled'}>Готово, отримати кошторис</button></div></div>`;
+  app.querySelectorAll('.room[data-i]').forEach(b=>b.addEventListener('click',()=>{const r=S.rooms[+b.dataset.i];r.photo?photoRoom(r):film(r)}));
+  $('#ph').addEventListener('click',()=>$('#file').click());
+  $('#nx').addEventListener('click',process);return}
+ if(st==='estimate'){const e=calc(),p=S.prev;
+  app.innerHTML=`<div class="view">${stepsBar(4)}<h2>Ваш кошторис</h2>
+  <div class="price"><small>Фіксована ціна переїзду, ${esc(S.day)}</small><div class="big">${money(e.total)}${p&&p!==e.total?`<span class="diff">${e.total<p?'-':'+'}${money(Math.abs(e.total-p))}</span>`:''}</div><span class="fix">Ціна не зміниться в день переїзду</span>
+  <div class="kp"><div><b>${e.T}</b><span>машина ${TAR.truckCap} м³</span></div><div><b>${e.L}</b><span>вантажники</span></div><div><b>${hh(e.H)}</b><span>годин</span></div><div><b>${num(e.V)}</b><span>м³ речей</span></div></div></div>
+  <div class="calc"><div><span>Машина: ${e.T} × ${hh(e.H)} год × ${TAR.truckRate} грн</span><span>${money(e.pT)}</span></div><div><span>Вантажники: ${e.L} × ${hh(e.H)} год × ${TAR.loaderRate} грн</span><span>${money(e.pL)}</span></div>${e.fl?`<div><span>Поверхи без ліфта: ${e.fl} × ${TAR.noLift} грн</span><span>${money(e.pF)}</span></div>`:''}<div><span>Разом (округлено)</span><span>${money(e.total)}</span></div></div>
+  <div style="font-weight:700;font-size:16px;margin-top:2px">Перелік речей <span style="color:#6A6F78;font-weight:500;font-size:14px">${e.n} предметів, ~${Math.round(e.KG)} кг</span></div>
+  <div style="font-size:13px;color:#6A6F78">Не все їде? Позначте «Не веземо», і ціна перерахується.</div>
+  ${S.rooms.filter(r=>r.done).map(r=>`<div class="rh">${esc(r.name)}</div>`+r.items.map(it=>`<div class="it ${it.out?'x':''}">${thumb(it)}<div><b>${esc(it.n)}</b><span>${num(it.v)} м³ · ${it.kg} кг</span></div><button class="tg" data-id="${it.id}">${it.out?'Не веземо':'Веземо'}</button></div>`).join('')).join('')}
+  <button class="btn" id="ok">Підтвердити кошторис</button><button class="btn ghost" id="back">Дозняти кімнату</button></div>`;
+  app.querySelectorAll('.tg').forEach(b=>b.addEventListener('click',()=>{const it=S.rooms.flatMap(r=>r.items).find(i=>i.id===b.dataset.id);S.prev=calc().total;it.out=!it.out;const y=app.querySelector('.view').scrollTop;render();app.querySelector('.view').scrollTop=y;renderCab(true)}));
+  $('#ok').addEventListener('click',()=>{S.final=calc();setStatus('ok');go('done')});
+  $('#back').addEventListener('click',()=>go('rooms'));return}
+ if(st==='done'){const e=S.final;
+  app.innerHTML=`<div class="view"><div class="done-ic">${ICON.check.replace(/22/g,'44')}</div><h2 class="center">Кошторис підтверджено</h2><p class="sub center">Компанія «${COMPANY}» звʼяжеться з вами, щоб погодити час. Ціна зафіксована.</p>
+  <div class="sumbox"><div><span>Дата</span><b>${esc(S.day)}</b></div><div><span>Ціна</span><b>${money(e.total)}</b></div><div><span>Машин / вантажників</span><b>${e.T} / ${e.L}</b></div><div><span>Речей</span><b>${e.n} предметів, ${num(e.V)} м³</b></div></div>
+  <p class="sub center" style="font-size:13px">Перелік речей з кадрами збережено. Він підтверджує стан майна до переїзду.</p>
+  <div style="margin-top:auto"><button class="btn ghost" id="again">Почати демо заново</button></div></div>`;$('#again').addEventListener('click',restart)}
+}
+function go(s){S.step=s;render();renderCab()}
+
+/* ---------- Зйомка кімнати (симуляція відео з розпізнаванням) ---------- */
+let filming=false;
+async function film(r){
+ if(filming)return;filming=true;
+ const c=document.createElement('div');c.className='cam';
+ c.innerHTML=`<div class="vp">${roomSVG(r,true)}</div><div class="vig"></div><div class="hud"><span class="rec"><i></i><span id="tm">00:00</span></span><span>${esc(r.name)}</span></div><div class="hint" id="hn">Повільно ведіть камерою вздовж стіни</div><div class="found" id="fd"></div><div class="bar"><i id="pb"></i></div><div class="ctl"><button class="shut" id="sh" aria-label="Зупинити">СТОП</button></div>`;
+ scr.appendChild(c);
+ const svg=c.querySelector('svg'),vp=c.querySelector('.vp');
+ const vh=vp.clientHeight,vw=vp.clientWidth,sw=vh*2,dist=Math.max(0,sw-vw),scale=vh/600;
+ const hints=['Повільно ведіть камерою вздовж стіни','Тримайте телефон рівно','Покажіть кути кімнати','Відкрийте шафи, якщо речі з них теж їдуть'];
+ const shown=new Set(),dur=7000,t0=performance.now();let stop=false;
+ c.querySelector('#sh').addEventListener('click',()=>{stop=true});
+ S.curRoom=r.name;setStatus('film');
+ await new Promise(res=>{function fr(t){const p=Math.min(1,(t-t0)/dur);const ease=p<.5?2*p*p:1-(-2*p+2)**2/2;
+  const off=dist*ease,wob=Math.sin(t/260)*3;svg.style.transform=`translate(${-off}px,${wob}px)`;
+  const mid=off+vw*.5;r.items.forEach((it,i)=>{const cx=(it.x+it.w/2)*scale;if(!shown.has(i)&&Math.abs(cx-mid)<vw*.42){shown.add(i);svg.querySelector(`.bx[data-i="${i}"]`).style.opacity=1;const sp=document.createElement('span');sp.textContent=it.n;c.querySelector('#fd').appendChild(sp)}});
+  c.querySelector('#pb').style.width=(p*100)+'%';c.querySelector('#tm').textContent='00:'+String(Math.floor(p*dur/1000*2.4)).padStart(2,'0');
+  c.querySelector('#hn').textContent=hints[Math.min(3,Math.floor(p*4))];
+  if(p<1&&!stop)requestAnimationFrame(fr);else res()}requestAnimationFrame(fr)});
+ r.items.forEach((it,i)=>svg.querySelector(`.bx[data-i="${i}"]`).style.opacity=1);
+ c.querySelector('#hn').textContent=`Кімнату знято: розпізнано ${r.items.length} предметів`;
+ const sh=c.querySelector('#sh');sh.classList.add('ok');sh.innerHTML=ICON.check;
+ await sleep(1300);c.remove();r.done=true;filming=false;S.curRoom=null;render();renderCab();
+}
+
+/* ---------- Справжнє розпізнавання з фото ---------- */
+$('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ const room={id:'ph'+Date.now(),name:'Моя кімната (фото)',photo:true,done:false,items:[]};
+ const img=new Image();img.src=URL.createObjectURL(f);await img.decode();room.img=img;photoRoom(room,true)});
+async function photoRoom(room,isNew){
+ const img=room.img;const c=document.createElement('div');c.className='view';c.style.cssText='position:absolute;inset:0;background:#fff;z-index:4';
+ c.innerHTML=`<h2>Розпізнавання з фото</h2><div class="ph"><canvas id="cv"></canvas></div><div class="prog" id="pg">Завантажую модель компʼютерного зору...</div><div id="res"></div>`;
+ scr.appendChild(c);
+ const cv=c.querySelector('#cv'),k=Math.min(1,1280/Math.max(img.width,img.height));cv.width=img.width*k;cv.height=img.height*k;const g=cv.getContext('2d');g.drawImage(img,0,0,cv.width,cv.height);
+ let dets=[];
+ try{if(!window.MSDetect)throw new Error('нема модуля');
+  const say=t=>{c.querySelector('#pg').textContent=t};const key=getKey();
+  if(key){try{dets=await window.MSDetect.gemini(cv,key,say);room.ai='gemini'}catch(err){say('Gemini не відповіла ('+err.message+'). Перемикаюся на вбудовану модель...');await sleep(1200);dets=await window.MSDetect.run(cv,say)}}
+  else dets=await window.MSDetect.run(cv,say);
+ }catch(err){c.querySelector('#pg').textContent='Розпізнавання недоступне на цьому пристрої. Додайте речі вручну нижче.';}
+ g.lineWidth=Math.max(3,cv.width/200);g.font=`700 ${Math.max(16,cv.width/40)}px Onest,sans-serif`;
+ dets.forEach(d=>{const [x,y,w,h]=d.bbox;g.strokeStyle='#10B4C8';g.strokeRect(x,y,w,h);const t=`${d.n} ${Math.round(d.score*100)}%`,tw=g.measureText(t).width+14,th=parseInt(g.font.match(/\d+/))+10;g.fillStyle='#10B4C8';g.fillRect(x,Math.max(0,y-th),tw,th);g.fillStyle='#06252B';g.fillText(t,x+7,Math.max(0,y-th)+th-8)});
+ if(dets.length)c.querySelector('#pg').textContent=room.ai==='gemini'?`Gemini розпізнала предметів: ${dets.length}. Якщо щось пропущено, додайте кнопками.`:`Розпізнано предметів: ${dets.length}. Шафи і коробки вбудована модель поки не знає, додайте їх кнопками.`;
+ else if(!/недоступне/.test(c.querySelector('#pg').textContent))c.querySelector('#pg').textContent='На фото не знайдено меблів. Спробуйте інший ракурс або додайте речі вручну.';
+ const man=[];const EXTRA=[['Шафа',2.4,110],['Комод',0.8,45],['Коробки (5 шт.)',0.5,40],['Пральна машина',0.5,65],['Ліжко',2.0,70],['Стелаж',1.0,60]];
+ const upd=()=>{const all=dets.map(d=>({n:d.n,v:d.v,kg:d.kg})).concat(man.map(i=>({n:EXTRA[i][0],v:EXTRA[i][1],kg:EXTRA[i][2]})));
+  c.querySelector('#res').innerHTML=all.map(i=>`<div class="det"><b style="font-weight:600">${esc(i.n)}</b><span>${num(i.v)} м³ · ${i.kg} кг</span></div>`).join('')+
+  `<div style="font-weight:700;margin:12px 0 0">Додати вручну</div><div class="chips">${EXTRA.map((x,i)=>`<button class="chip" data-i="${i}">+ ${x[0]}</button>`).join('')}</div>
+  <button class="btn" id="sv" ${all.length?'':'disabled'}>Зберегти кімнату</button><button class="btn ghost" id="cn">Скасувати</button>`;
+  c.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{man.push(+b.dataset.i);upd()}));
+  c.querySelector('#cn').addEventListener('click',()=>c.remove());
+  c.querySelector('#sv').addEventListener('click',()=>{room.items=all.map((it,i)=>({...it,id:room.id+'_'+i,c:.9,ok:true,out:false,photo:true}));room.done=true;if(isNew)S.rooms.push(room);c.remove();render();renderCab()});return all};
+ upd();
+}
+
+/* ---------- Обробка ---------- */
+async function process(){
+ go('process');setStatus('proc');
+ const e=calc(),steps=['Завантаження відео на сервер',`Розпізнавання предметів: ${e.n} знайдено`,`Розрахунок обʼєму і ваги: ${num(e.V)} м³`,'Підбір машин і вантажників','Кошторис за тарифами компанії'];
+ app.innerHTML=`<div class="view"><h2>Рахуємо кошторис</h2><p class="sub">Зазвичай це займає до 5 хвилин. У демо трохи швидше.</p><ul class="pl">${steps.map(s=>`<li><span class="dot"></span>${s}</li>`).join('')}</ul></div>`;
+ const li=app.querySelectorAll('.pl li');
+ for(let i=0;i<li.length;i++){li[i].className='on';await sleep(750);li[i].className='done';li[i].querySelector('.dot').innerHTML=ICON.check.replace(/22/g,'14')}
+ await sleep(300);S.prev=null;setStatus('ready');go('estimate');
+}
+
+/* ---------- Кабінет компанії ---------- */
+const cab=$('#cab');
+const OLD=[{who:'Андрій Мельник',ph:'+380 50 *** 18 02',st:'pl',txt:'Заплановано, 9 грудня',sum:7300},{who:'Ірина Савчук',ph:'+380 93 *** 44 10',st:'ok',txt:'Підтверджено клієнтом',sum:4850},{who:'Марко Ткаченко',ph:'+380 67 *** 75 31',st:'rd',txt:'Кошторис готовий',sum:3600}];
+const STX={wait:['go','Очікує зйомки'],film:['go','Клієнт знімає квартиру'],proc:['go','Обробка відео'],ready:['rd','Кошторис готовий'],ok:['ok','Підтверджено клієнтом'],plan:['pl','Заплановано']};
+function createReq(who,ph){S.req={who,ph,code:Math.random().toString(36).slice(2,6).toUpperCase(),st:'wait',t1:now(),times:{wait:now()}};S.sent=true;render();renderCab(true)}
+function setStatus(s){if(!S.req)return;if(S.req.st!==s){S.req.st=s;S.req.times[s]=now()}renderCab(true)}
+function renderCab(flash){
+ const r=S.req,e=r&&['ready','ok','plan'].includes(r.st)?calc():null;
+ const order=['wait','film','proc','ready','ok','plan'],ix=r?order.indexOf(r.st):-1;
+ const flags=S.rooms.filter(x=>x.done).flatMap(x=>x.items).filter(i=>i.c<.7&&!i.out);
+ cab.innerHTML=`<div class="ch"><b>Кабінет компанії</b><span>«${COMPANY}» · тариф «Бізнес», використано 37 з 150 оцінок</span><div class="who"><span class="av">ІП</span>Ірина П., диспетчер</div></div>
+ <div class="cg"><section>
+  <h3>Нова заявка на оцінку</h3>
+  <div class="new"><label>Імʼя клієнта<input id="nn" value="Олена Коваль" ${r?'disabled':''}></label><label>Телефон<input id="np" value="+380 67 123 45 67" ${r?'disabled':''}></label><button id="cr" ${r?'disabled':''}>${r?'Посилання надіслано':'Надіслати посилання'}</button></div>
+  <h3>Заявки</h3>
+  <table><thead><tr><th>Клієнт</th><th>Статус</th><th style="text-align:right">Кошторис</th></tr></thead><tbody>
+  ${r?`<tr class="live ${flash?'flash':''}"><td><b>${esc(r.who)}</b><br><span style="color:var(--mute);font-size:13px">${esc(r.ph)}</span></td><td><span class="st ${STX[r.st][0]}">${r.st==='film'&&S.curRoom?'Знімає: '+esc(S.curRoom):STX[r.st][1]}</span></td><td class="n">${e?money(e.total):'-'}</td></tr>`:''}
+  ${OLD.map(o=>`<tr><td><b>${o.who}</b><br><span style="color:var(--mute);font-size:13px">${o.ph}</span></td><td><span class="st ${o.st}">${o.txt}</span></td><td class="n">${money(o.sum)}</td></tr>`).join('')}
+  </tbody></table>
+  <p class="note">Демо-прототип: рамки на «відео» кімнат змодельовані, кошторис рахується справжньою формулою за тарифами справа. Кнопка «Своя кімната з фото» запускає справжню модель розпізнавання в браузері.</p>
+ </section><section>
+  ${r?`<h3>Заявка: ${esc(r.who)}</h3><ul class="tl">${[['wait','Заявку створено, SMS надіслано'],['film','Клієнт дав згоду і знімає квартиру'],['proc','Обробка відео'],['ready','Кошторис готовий'],['ok','Підтверджено клієнтом'],['plan','Бригаду і дату призначено']].map(([k,t],i)=>`<li class="${i<ix?'d':i===ix?(k==='plan'?'d':'c'):''}"><i></i>${t}<time>${r.times[k]||''}</time></li>`).join('')}</ul>
+  ${e?`<div class="box"><div style="font-size:13px;color:var(--mute)">Кошторис${r.st==='ready'?' (клієнт ще переглядає)':''}</div><div class="pr">${money(e.total)}</div><div class="kv" style="margin-top:8px"><div><b>${num(e.V)}</b><span>м³</span></div><div><b>${e.T}</b><span>машина</span></div><div><b>${e.L}</b><span>вантажн.</span></div><div><b>${hh(e.H)}</b><span>год</span></div></div>
+   <div style="font-size:13px;color:var(--mute);margin-top:8px">${esc(S.form.from)}, ${S.form.fromFl} пов. -> ${esc(S.form.to)}, ${S.form.toFl} пов. · ${esc(S.day)}</div></div>
+   ${S.rooms.some(x=>x.done&&x.items.some(i=>i.c<.7))?`<div class="box"><div style="font-weight:700;font-size:14px;margin-bottom:4px">Перевірити вручну (низька впевненість)</div>${S.rooms.flatMap(x=>x.items).filter(i=>i.c<.7).map(i=>`<div class="flag ${i.ok?'okd':''}"><span>${esc(i.n)}</span><em>${i.ok?'перевірено':Math.round(i.c*100)+'%'}</em>${i.ok?'':`<button data-f="${i.id}">Все вірно</button>`}</div>`).join('')}</div>`:''}
+   ${r.st==='ok'||r.st==='plan'?`<div class="box"><div style="font-weight:700;font-size:14px">${r.st==='plan'?'Переїзд заплановано':'Призначити бригаду і дату'}</div>${r.st==='plan'?`<div style="font-size:14px;margin-top:4px">${esc(S.brig)}, ${esc(S.day)}, 9:00. Клієнту надіслано SMS.</div>`:`<div class="as"><select id="bg">${['Бригада 1 (Олег)','Бригада 2 (Сергій)','Бригада 3 (Віктор)'].map(b=>`<option ${b===S.brig?'selected':''}>${b}</option>`).join('')}</select><select id="dy"><option>${esc(S.day)}, 9:00</option><option>${esc(S.day)}, 14:00</option></select><button id="asg">Призначити</button></div>`}</div>`:''}`
+  :`<div class="box" style="margin-top:8px">${{wait:'Клієнт ще не відкрив посилання.',film:'Клієнт знімає квартиру. Кошторис зʼявиться автоматично.',proc:'Система розпізнає речі на відео і рахує кошторис.'}[r.st]}</div>`}`
+  :`<div class="empty">Створіть заявку зліва: клієнту прийде SMS з посиланням на зйомку квартири.</div>`}
+  <div class="box tar" style="margin-top:12px"><div style="font-weight:700;font-size:14px;border:0">Тарифи компанії</div><div><span>Машина ${TAR.truckCap} м³, година</span><span>${money(TAR.truckRate)}</span></div><div><span>Вантажник, година</span><span>${money(TAR.loaderRate)}</span></div><div><span>Поверх без ліфта</span><span>${money(TAR.noLift)}</span></div><div><span>Мінімальне замовлення</span><span>${TAR.minH} год + ${TAR.travel} год дорога</span></div></div>
+ </section></div>`;
+ $('#cr')?.addEventListener('click',()=>{const n=$('#nn').value.trim()||'Клієнт',p=$('#np').value.trim();createReq(n,p)});
+ cab.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{S.rooms.flatMap(x=>x.items).find(i=>i.id===b.dataset.f).ok=true;renderCab()}));
+ $('#bg')?.addEventListener('change',e=>S.brig=e.target.value);
+ $('#asg')?.addEventListener('click',()=>{S.brig=$('#bg').value;setStatus('plan')});
+}
+function getKey(){try{return localStorage.getItem('ms_gemini_key')||''}catch(e){return ''}}
+const dlg=$('#dlg');
+function aiLabel(){$('#aiBtn').textContent=getKey()?'Розумне розпізнавання: Gemini':'Розумне розпізнавання'}
+$('#aiBtn').addEventListener('click',()=>{$('#gk').value=getKey();$('#gs').textContent=getKey()?'Ключ збережено, фото розпізнає Gemini.':'Ключ не задано, працює вбудована модель.';dlg.hidden=false;$('#gk').focus()});
+$('#gclose').addEventListener('click',()=>dlg.hidden=true);
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.hidden=true});
+$('#gsave').addEventListener('click',()=>{const v=$('#gk').value.trim();try{localStorage.setItem('ms_gemini_key',v)}catch(e){}$('#gs').textContent=v?'Збережено. Тепер «Своя кімната з фото» використовує Gemini.':'Порожній ключ.';aiLabel()});
+$('#gdel').addEventListener('click',()=>{try{localStorage.removeItem('ms_gemini_key')}catch(e){}$('#gk').value='';$('#gs').textContent='Ключ видалено.';aiLabel()});
+aiLabel();
+function restart(){fresh();document.querySelectorAll('.cam,.view[style]').forEach(x=>x.remove());filming=false;render();renderCab()}
+$('#reset').addEventListener('click',restart);
+$('#tb1').addEventListener('click',()=>{document.body.classList.remove('show-cab');$('#tb1').classList.add('on');$('#tb2').classList.remove('on')});
+$('#tb2').addEventListener('click',()=>{document.body.classList.add('show-cab');$('#tb2').classList.add('on');$('#tb1').classList.remove('on')});
+setInterval(()=>{$('#clk').textContent=now()},10000);$('#clk').textContent=now();
+render();renderCab();
+}
+</script>
+</body>
+</html>
